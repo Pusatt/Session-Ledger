@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Derleme çıktıları
+build/
+dist/
+dist_nuitka/
+*.build/
+*.dist/
+*.onefile-build/
+build_log.txt
+
+# Uygulamanın yerel arşivi (kişisel veri içerir, asla yüklemeyin)
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Editör / işletim sistemi
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store

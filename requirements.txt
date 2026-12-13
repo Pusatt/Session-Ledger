@@ -1,0 +1,2 @@
+# Çalışma zamanı bağımlılığı (yalnızca QtCore / QtGui / QtWidgets)
+PySide6-Essentials==6.12.1
