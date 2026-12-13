@@ -1,15 +1,14 @@
 name: release
 
-# "v1.2.3" biçiminde bir tag pushlandığında tek dosyalık EXE derler ve GitHub Release yayımlar.
+# Tek dosyalık EXE derler ve GitHub Release yayımlar. İki yolla başlar:
+#  - "v1.2.3" biçiminde bir tag pushlandığında,
+#  - Actions > release > "Run workflow" ile elle: seçilen dalı derler ve tag'i
+#    sysrapor.__version__ değerinden (v + sürüm) kendisi oluşturur.
 on:
   push:
     tags:
       - "v*"
   workflow_dispatch:
-    inputs:
-      tag:
-        description: "Yayımlanacak tag (ör. v1.1.0)"
-        required: true
 
 permissions:
   contents: write
@@ -18,25 +17,28 @@ jobs:
   build:
     runs-on: windows-latest
     env:
-      TAG: ${{ github.event.inputs.tag || github.ref_name }}
       GH_TOKEN: ${{ github.token }}
     defaults:
       run:
         shell: pwsh
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.inputs.tag || github.ref }}
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Tag ve uygulama sürümü eşleşiyor mu
+      - name: Sürümü ve tag'i belirle
         run: |
           $ver = python -c "import sysrapor; print(sysrapor.__version__)"
-          if ("v$ver" -ne $env:TAG) { throw "Tag $env:TAG ile sysrapor.__version__ ($ver) uyuşmuyor." }
-          Write-Host "Sürüm: $ver"
+          if ($env:GITHUB_REF_TYPE -eq "tag") {
+            $tag = $env:GITHUB_REF_NAME
+            if ("v$ver" -ne $tag) { throw "Tag $tag ile sysrapor.__version__ ($ver) uyuşmuyor." }
+          } else {
+            $tag = "v$ver"
+          }
+          "TAG=$tag" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          Write-Host "Sürüm: $ver, tag: $tag"
 
       - name: Bağımlılıkları kur
         run: |
@@ -99,6 +101,6 @@ jobs:
             gh release upload $env:TAG dist\SistemRaporu.exe dist\SistemRaporu.exe.sha256 --clobber
             gh release edit $env:TAG --notes-file "$env:RUNNER_TEMP\notes.md"
           } else {
-            gh release create $env:TAG dist\SistemRaporu.exe dist\SistemRaporu.exe.sha256 --title "Session Ledger $env:TAG" --notes-file "$env:RUNNER_TEMP\notes.md"
+            gh release create $env:TAG dist\SistemRaporu.exe dist\SistemRaporu.exe.sha256 --target $env:GITHUB_SHA --title "Session Ledger $env:TAG" --notes-file "$env:RUNNER_TEMP\notes.md"
           }
           if ($LASTEXITCODE -ne 0) { throw "Release yayımlanamadı." }

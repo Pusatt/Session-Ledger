@@ -77,7 +77,8 @@ SHA256 özetiyle doğrulayabilirsiniz: `Get-FileHash SistemRaporu.exe`. İmzası
 programları yanlış pozitif uyarı verebilir; bu durumda klasör sürümünü aşağıdaki gibi kendiniz derleyebilirsiniz.
 
 **Yeni sürüm yayımlamak (geliştiriciler için):** `sysrapor/__init__.py` ve `version_info.txt` içindeki sürümü
-artırın, ardından aynı sürümle bir tag pushlayın (`git tag v1.2.0 && git push origin v1.2.0`). İş akışı testleri
+artırın. Sonra ya GitHub'da **Actions > release > Run workflow** ile iş akışını başlatın (tag'i sürümden kendisi
+oluşturur) ya da aynı sürümle bir tag pushlayın (`git tag v1.2.0 && git push origin v1.2.0`). İş akışı testleri
 çalıştırır, EXE'yi derler, içinde kişisel iz taraması yapar ve release'i oluşturur.
 
 ## Kurulum ve çalıştırma (kaynaktan)
