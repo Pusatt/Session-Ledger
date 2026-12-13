@@ -68,6 +68,18 @@ yanlış süreler üreteceği için eklenmedi. Örnek günlük satırlarıyla ka
 `%LOCALAPPDATA%\SistemRaporu\sistem_raporu.db` kullanılır. Bu dosya kişisel kullanım verisi içerir ve
 `.gitignore` tarafından hariç tutulur. Depoya yüklemeyin.
 
+## Hazır EXE'yi indirme
+
+Derlemekle uğraşmak istemiyorsanız [Releases](https://github.com/Pusatt/Session-Ledger/releases/latest) sayfasından
+tek dosyalık `SistemRaporu.exe`'yi indirip doğrudan çalıştırabilirsiniz; Python gerekmez. Bu dosya GitHub Actions
+üzerinde kaynak koddan otomatik derlenir (`.github/workflows/release.yml`). İndirdiğiniz dosyayı yanındaki
+SHA256 özetiyle doğrulayabilirsiniz: `Get-FileHash SistemRaporu.exe`. İmzasız olduğu için bazı antivirüs
+programları yanlış pozitif uyarı verebilir; bu durumda klasör sürümünü aşağıdaki gibi kendiniz derleyebilirsiniz.
+
+**Yeni sürüm yayımlamak (geliştiriciler için):** `sysrapor/__init__.py` ve `version_info.txt` içindeki sürümü
+artırın, ardından aynı sürümle bir tag pushlayın (`git tag v1.2.0 && git push origin v1.2.0`). İş akışı testleri
+çalıştırır, EXE'yi derler, içinde kişisel iz taraması yapar ve release'i oluşturur.
+
 ## Kurulum ve çalıştırma (kaynaktan)
 
 Python 3.10 veya üstü gerekir (3.12 önerilir).
@@ -170,6 +182,7 @@ survives log rotation. The app produces a plain-text report you can paste straig
 - **What it does not do:** It never runs in the background, makes network connections, writes to the registry or asks for admin rights. The only file it writes is its own archive (`sistem_raporu.db`, next to the exe or in `%LOCALAPPDATA%\SistemRaporu`).
 - **Concurrent sessions:** Records that are open at the same time are merged into one interval, so totals are never double counted.
 - **Not supported:** GOG Galaxy, Battle.net and Xbox/Microsoft Store, because no reliable session start/stop lines were found in their local logs.
+- **Download:** grab the single-file `SistemRaporu.exe` from [Releases](https://github.com/Pusatt/Session-Ledger/releases/latest). It is built from source by GitHub Actions; verify it with the SHA256 hash shown in the release notes.
 - **Run from source:** `pip install -r requirements-dev.txt && python main.py`
 - **Build an exe:** `build_pyinstaller.bat` (folder build) or `build_tek_dosya.bat` (single file). Both build without UPX.
 - **Tests:** `python -m pytest -q tests`. They only use synthetic data.
