@@ -18,6 +18,7 @@ jobs:
     runs-on: windows-latest
     env:
       GH_TOKEN: ${{ github.token }}
+      PYTHONUTF8: "1"
     defaults:
       run:
         shell: pwsh

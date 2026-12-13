@@ -6,6 +6,9 @@ açılarak taranır. Kullanım: python scan_exe.py dist/SistemRaporu.exe
 import re
 import sys
 
+# Windows konsolu (cp1252) Türkçe karakterleri yazamaz; çıktıyı UTF-8 yap.
+sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+
 from PyInstaller.archive.readers import CArchiveReader
 
 # Hem ASCII/UTF-8 hem UTF-16LE (Windows dizgileri) aranır.
@@ -14,12 +17,16 @@ WORDS = [b"pusat"]
 # (Python ve Qt kütüphanelerinde geliştirici adresleri doğal olarak bulunur).
 EMAIL = re.compile(rb"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.-]+")
 
+USER_PATH = re.compile(rb"[A-Za-z]:[\\/]{1,2}Users[\\/]{1,2}([A-Za-z0-9._ -]{1,40})", re.I)
+ALLOWED_USERS = {"runneradmin", "public", "default", "all users"}
+# Not: Üçüncü taraf ikili dosyalarda (ör. Qt DLL'leri) üreticinin kendi derleme makinesinin
+# yolları bulunur (C:\\Users\\qt\\...). Bunlar kişisel iz değildir; yalnızca bilgi olarak yazılır.
+# "pusat" ve uygulamanın kendi dosyalarındaki kullanıcı yolu / e-posta ise release'i durdurur.
+
 
 def is_own(name):
     base = name.split("/", 1)[-1]
     return base == "main" or base.startswith(("sysrapor", "assets"))
-USER_PATH = re.compile(rb"[A-Za-z]:[\\/]{1,2}Users[\\/]{1,2}([A-Za-z0-9._ -]{1,40})", re.I)
-ALLOWED_USERS = {"runneradmin", "public", "default", "all users"}
 
 
 def blobs(path):
@@ -43,35 +50,41 @@ def variants(data):
 
 
 def main(path):
-    hits, count = [], 0
+    hits, info, count = [], [], 0
     for name, data in blobs(path):
         count += 1
+        own = is_own(name)
         for d in variants(data):
             low = d.lower()
             for w in WORDS:
                 i = low.find(w)
                 if i >= 0:
                     hits.append((name, w.decode(), d[max(0, i - 40): i + 60]))
-            if is_own(name):
+            if own:
                 for m in EMAIL.finditer(d):
                     hits.append((name, "e-posta", d[max(0, m.start() - 20): m.end() + 20]))
             for m in USER_PATH.finditer(d):
                 user = m.group(1).decode("latin-1").strip().lower()
                 if user not in ALLOWED_USERS:
-                    hits.append((name, "kullanıcı yolu", d[max(0, m.start() - 20): m.end() + 40]))
-    seen = set()
-    for name, kind, ctx in hits:
-        key = (name, kind)
-        if key in seen:
-            continue
-        seen.add(key)
-        print(f"BULUNDU [{kind}] {name}: {ctx!r}")
-    if hits:
-        print(f"{len(seen)} kişisel iz eşleşmesi bulundu; release durduruldu.")
-        return 1
-    print(f"Kişisel iz bulunmadı ({count} öğe tarandı).")
-    return 0
+                    item = (name, "kullanıcı yolu", d[max(0, m.start() - 20): m.end() + 40])
+                    (hits if own else info).append(item)
 
+    def report(items, label):
+        seen = set()
+        for name, kind, ctx in items:
+            if (name, kind) in seen:
+                continue
+            seen.add((name, kind))
+            print(f"{label} [{kind}] {name}: {ctx!r}")
+        return len(seen)
+
+    n_info = report(info, "BİLGİ (üçüncü taraf, sorun değil)")
+    n_hits = report(hits, "BULUNDU")
+    if n_hits:
+        print(f"{n_hits} kişisel iz eşleşmesi bulundu; release durduruldu.")
+        return 1
+    print(f"Kişisel iz bulunmadı ({count} öğe tarandı, {n_info} üçüncü taraf bilgi notu).")
+    return 0
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1]))
