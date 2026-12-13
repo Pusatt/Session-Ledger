@@ -13,6 +13,10 @@ from PyInstaller.archive.readers import CArchiveReader
 
 # Hem ASCII/UTF-8 hem UTF-16LE (Windows dizgileri) aranır.
 WORDS = [b"pusat"]
+# "Pusat" Malayca/Endonezce "merkez" demektir; Qt'nin saat dilimi adlarında geçer
+# ("Waktu Piawai Pusat"). Üçüncü taraf dosyalarda yalnızca yol ya da kullanıcı adı
+# biçimindeki eşleşmeler kişisel iz sayılır.
+THIRD_PARTY_PERSONAL = re.compile(rb"[\\/]pusat|pusatt", re.I)
 # Herhangi bir e-posta adresi; yalnızca uygulamanın kendi dosyalarında aranır
 # (Python ve Qt kütüphanelerinde geliştirici adresleri doğal olarak bulunur).
 EMAIL = re.compile(rb"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.-]+")
@@ -59,7 +63,15 @@ def main(path):
             for w in WORDS:
                 i = low.find(w)
                 if i >= 0:
-                    hits.append((name, w.decode(), d[max(0, i - 40): i + 60]))
+                    item = (name, w.decode(), d[max(0, i - 40): i + 60])
+                    if own:
+                        hits.append(item)
+                    else:
+                        m = THIRD_PARTY_PERSONAL.search(d)
+                        if m:
+                            hits.append((name, w.decode(), d[max(0, m.start() - 40): m.end() + 60]))
+                        else:
+                            info.append(item)
             if own:
                 for m in EMAIL.finditer(d):
                     hits.append((name, "e-posta", d[max(0, m.start() - 20): m.end() + 20]))
@@ -67,7 +79,7 @@ def main(path):
                 user = m.group(1).decode("latin-1").strip().lower()
                 if user not in ALLOWED_USERS:
                     item = (name, "kullanıcı yolu", d[max(0, m.start() - 20): m.end() + 40])
-                    (hits if own else info).append(item)
+                    (hits if own or "pusat" in user else info).append(item)
 
     def report(items, label):
         seen = set()
